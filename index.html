@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Plant Project Form</title>
+  <style>
+    body { 
+      font-family: Arial, sans-serif; 
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+      display: flex; 
+      justify-content: center; 
+      align-items: center; 
+      min-height: 100vh; 
+      margin: 0; 
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    .form-container { 
+      background: #fff; 
+      padding: 30px; 
+      border-radius: 15px; 
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1); 
+      width: 100%;
+      max-width: 500px;
+      backdrop-filter: blur(10px);
+    }
+    .form-container h2 { 
+      text-align: center; 
+      margin-bottom: 25px; 
+      color: #333;
+      font-size: 24px;
+    }
+    label { 
+      display: block; 
+      margin: 12px 0 6px; 
+      font-weight: 500;
+      color: #555;
+    }
+    input, select, textarea, button { 
+      width: 100%; 
+      padding: 12px; 
+      margin-bottom: 15px; 
+      border: 2px solid #e0e0e0; 
+      border-radius: 8px; 
+      font-size: 14px;
+      transition: border-color 0.3s ease;
+      box-sizing: border-box;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+    button { 
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+      color: white; 
+      cursor: pointer; 
+      border: none; 
+      font-weight: 600;
+      font-size: 16px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    button:hover { 
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+    pre { 
+      background: #f8f9fa; 
+      padding: 15px; 
+      border-radius: 10px; 
+      white-space: pre-wrap; 
+      word-wrap: break-word; 
+      max-height: 250px; 
+      overflow-y: auto; 
+      font-size: 12px;
+      border: 1px solid #e9ecef;
+    }
+    .loading {
+      display: none;
+      text-align: center;
+      margin: 10px 0;
+      color: #667eea;
+      font-weight: 500;
+    }
+    .error {
+      color: #dc3545;
+      background: #f8d7da;
+      border: 1px solid #f5c6cb;
+      padding: 10px;
+      border-radius: 5px;
+      margin: 10px 0;
+      display: none;
+    }
+    .success {
+      color: #155724;
+      background: #d4edda;
+      border: 1px solid #c3e6cb;
+      padding: 10px;
+      border-radius: 5px;
+      margin: 10px 0;
+      display: none;
+    }
+    .file-info {
+      font-size: 12px;
+      color: #666;
+      margin-top: -10px;
+      margin-bottom: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div class="form-container">
+    <h2>🌱 Plant Project Form</h2>
+    
+    <div class="error" id="errorMessage"></div>
+    <div class="success" id="successMessage"></div>
+    <div class="loading" id="loadingMessage">Uploading and saving project...</div>
+    
+    <form id="projectForm">
+      <label for="organisation">Organisation Name *</label>
+      <input type="text" id="organisation" name="organisation" required>
+      
+      <label for="contact">Contact *</label>
+      <input type="text" id="contact" name="contact" required>
+      
+      <label for="wallet">Wallet Address *</label>
+      <input type="text" id="wallet" placeholder="0x..." name="wallet" required>
+      
+      <label for="plantType">Type of Plant *</label>
+      <input type="text" id="plantType" name="plantType" required>
+      
+      <label for="plantCount">Number of Plants *</label>
+      <input type="number" id="plantCount" name="plantCount" min="1" required>
+      
+      <label for="geo">Geo Tag *</label>
+      <input type="text" id="geo" name="geo" placeholder="lat,long or address" required>
+      
+      <label for="file">Upload Image/Video </label>
+      <input type="file" id="file" name="file" accept="image/*,video/*">
+      <div class="file-info">Supported formats: JPG, PNG, GIF, MP4, etc. Max size: 50MB</div>
+      
+      <button type="submit" id="submitBtn">Save Project</button>
+    </form>
+    
+    <h3>Project Data Preview:</h3>
+    <pre id="output">Form data will appear here after submission...</pre>
+  </div>
+
+  <script>
+    const form = document.getElementById('projectForm');
+    const output = document.getElementById('output');
+    const submitBtn = document.getElementById('submitBtn');
+    const loadingMessage = document.getElementById('loadingMessage');
+    const errorMessage = document.getElementById('errorMessage');
+    const successMessage = document.getElementById('successMessage');
+
+    function showError(message) {
+      errorMessage.textContent = message;
+      errorMessage.style.display = 'block';
+      successMessage.style.display = 'none';
+    }
+
+    function showSuccess(message) {
+      successMessage.textContent = message;
+      successMessage.style.display = 'block';
+      errorMessage.style.display = 'none';
+    }
+
+    function hideMessages() {
+      errorMessage.style.display = 'none';
+      successMessage.style.display = 'none';
+    }
+
+    function generateProjectId() {
+      return 'PRJ-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+    }
+
+    function setLoading(loading) {
+      if (loading) {
+        loadingMessage.style.display = 'block';
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Processing...';
+      } else {
+        loadingMessage.style.display = 'none';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Save Project';
+      }
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      
+      hideMessages();
+      setLoading(true);
+      
+      try {
+        const formData = new FormData(form);
+        const data = {
+          projectId: generateProjectId(),
+          organisation: formData.get("organisation"),
+          contact: formData.get("contact"),
+          wallet: formData.get("wallet"),
+          plantType: formData.get("plantType"),
+          plantCount: parseInt(formData.get("plantCount")),
+          geo: formData.get("geo"),
+          submittedAt: new Date().toISOString()
+        };
+
+        // Upload file if selected
+        const fileInput = document.getElementById("file");
+        if (fileInput.files.length > 0) {
+          console.log("Uploading file:", fileInput.files[0].name);
+          
+          const uploadData = new FormData();
+          uploadData.append("file", fileInput.files[0]);
+
+          try {
+            const uploadRes = await fetch("/upload", {
+              method: "POST",
+              body: uploadData
+            });
+
+            const uploadJson = await uploadRes.json();
+
+            if (!uploadRes.ok) {
+              throw new Error(uploadJson.message || 'Upload failed');
+            }
+
+            if (uploadJson.url) {
+              data.fileUrl = uploadJson.url;
+              data.ipfsHash = uploadJson.hash;
+              console.log("File uploaded to IPFS:", uploadJson.url);
+            }
+          } catch (uploadError) {
+            console.error("Upload error:", uploadError);
+            throw new Error(`File upload failed: ${uploadError.message}`);
+          }
+        }
+
+        // Display data preview
+        output.textContent = JSON.stringify(data, null, 2);
+
+        // Save project JSON
+        const response = await fetch("/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.message || 'Save failed');
+        }
+
+        showSuccess(`✅ ${result.message} Project ID: ${data.projectId}`);
+        
+        // Optional: Reset form after successful submission
+        // form.reset();
+        // output.textContent = 'Form data will appear here after submission...';
+
+      } catch (error) {
+        console.error('Form submission error:', error);
+        showError(`❌ Error: ${error.message}`);
+        output.textContent = 'Error occurred during submission.';
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    // File input validation
+    document.getElementById('file').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (file) {
+        const maxSize = 50 * 1024 * 1024; // 50MB
+        if (file.size > maxSize) {
+          showError('File size too large. Maximum size is 50MB.');
+          e.target.value = '';
+        }
+      }
+    });
+  </script>
+</body>
+</html>
